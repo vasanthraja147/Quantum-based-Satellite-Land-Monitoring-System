@@ -47,3 +47,6 @@ POST /predict (multipart/form-data)
 
 Models saved to `saved_models/`
 
+## Stage 1
+Project pushed to GitHub with initial structure.
+
