@@ -1,0 +1,4 @@
+Metric,Classical SVM,Quantum QVC
+Accuracy (%),93.33,96.67
+F1-Score,0.9333,0.9655
+Training Time (s),0.02,9458.28

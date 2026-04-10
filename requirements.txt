@@ -1,0 +1,12 @@
+torch
+pennylane
+flask
+flask-cors
+scikit-learn
+matplotlib
+seaborn
+pandas
+pillow
+torchvision
+numpy
+joblib

@@ -1,0 +1,9 @@
+{
+  "class_names": [
+    "Industrial",
+    "Residential"
+  ],
+  "binary_mode": true,
+  "n_qubits": 4,
+  "n_layers": 2
+}

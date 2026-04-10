@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuantumLand — Satellite Intelligence System</title>
+  <link rel="stylesheet" href="/frontend/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Animated background grid -->
+  <div class="bg-grid"></div>
+  <div class="scan-line"></div>
+
+  <!-- ═══════════════════════════════ HEADER ═══════════════════════════════ -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">
+          <div class="orbit-ring"></div>
+          <div class="orbit-dot"></div>
+          <span class="logo-q">Q</span>
+        </div>
+        <div class="logo-text">
+          <span class="logo-title">QuantumLand</span>
+          <span class="logo-sub">Satellite Intelligence · v2.5</span>
+        </div>
+      </div>
+      <nav class="header-nav">
+        <button class="nav-btn active" data-tab="predict">⚡ Predict</button>
+        <button class="nav-btn" data-tab="train">⚙️ Train</button>
+        <button class="nav-btn" data-tab="results">📊 Results</button>
+        <button class="nav-btn" data-tab="about">🛰 About</button>
+      </nav>
+      <div class="status-bar">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">System Ready</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════ MAIN ═══════════════════════════════ -->
+  <main class="main">
+
+    <!-- ══════════════════════ TAB: PREDICT ══════════════════════ -->
+    <section class="tab-panel active" id="tab-predict">
+
+      <div class="panel-header">
+        <h1 class="panel-title">Land Classification <span class="accent">Predict</span></h1>
+        <p class="panel-desc">Upload a satellite image. Both Quantum QVC and Classical SVM will analyse it in real-time and provide a real-world land-use interpretation.</p>
+      </div>
+
+      <div class="predict-grid">
+
+        <!-- ── Upload + Controls Card ── -->
+        <div class="card upload-card">
+          <div class="card-label">INPUT IMAGE</div>
+
+          <div class="upload-zone" id="uploadZone">
+            <input type="file" id="fileInput" accept="image/*" hidden />
+
+            <!-- Idle state -->
+            <div class="upload-idle" id="uploadIdle">
+              <div class="upload-icon">
+                <svg viewBox="0 0 64 64" fill="none">
+                  <circle cx="32" cy="32" r="30" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3"/>
+                  <path d="M32 42V22M22 32l10-10 10 10" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <p class="upload-label">Drop satellite image here</p>
+              <p class="upload-sub">or <button class="link-btn" onclick="document.getElementById('fileInput').click()">browse files</button></p>
+              <p class="upload-formats">JPG · PNG · TIFF</p>
+            </div>
+
+            <!-- Preview state -->
+            <div class="upload-preview hidden" id="uploadPreview">
+              <img id="previewImg" alt="Preview" />
+              <div class="preview-overlay">
+                <div class="scan-effect"></div>
+                <div class="preview-coords" id="previewCoords">32×32 px · Grayscale</div>
+              </div>
+              <button class="remove-btn" id="removeBtn">✕ Remove</button>
+            </div>
+          </div>
+
+          <!-- Image info strip (shows after upload) -->
+          <div class="img-info-strip hidden" id="imgInfoStrip">
+            <span id="imgInfoName">—</span>
+            <span id="imgInfoSize">—</span>
+          </div>
+
+          <!-- Model Mode Toggle -->
+          <div class="mode-section">
+            <div class="mode-label">PREDICTION MODEL</div>
+            <div class="mode-toggle">
+              <button class="mode-btn active" id="modePretrainedBtn" data-mode="pretrained">
+                <span class="mode-icon">⚡</span>
+                <span class="mode-name">Pretrained</span>
+                <span class="mode-desc">Fast · Demo Ready</span>
+              </button>
+              <button class="mode-btn" id="modeCustomBtn" data-mode="custom">
+                <span class="mode-icon">🎛</span>
+                <span class="mode-name">Custom</span>
+                <span class="mode-desc">Your trained model</span>
+              </button>
+            </div>
+          </div>
+
+          <button class="predict-btn" id="predictBtn" disabled>
+            <span class="predict-btn-inner">
+              <span class="predict-icon">◈</span>
+              <span>Run Quantum Analysis</span>
+            </span>
+            <div class="btn-pulse"></div>
+          </button>
+        </div>
+
+        <!-- ── Results Panel Card ── -->
+        <div class="card results-card" id="resultsCard">
+          <div class="card-label">ANALYSIS OUTPUT</div>
+
+          <!-- Idle -->
+          <div class="results-idle" id="resultsIdle">
+            <div class="idle-graphic">
+              <div class="circuit-anim">
+                <div class="qubit-line" style="--delay:0s"></div>
+                <div class="qubit-line" style="--delay:.3s"></div>
+                <div class="qubit-line" style="--delay:.6s"></div>
+                <div class="qubit-line" style="--delay:.9s"></div>
+                <div class="gate g1"></div>
+                <div class="gate g2"></div>
+                <div class="gate g3"></div>
+              </div>
+            </div>
+            <p class="idle-text">Awaiting image input…</p>
+          </div>
+
+          <!-- Loading -->
+          <div class="results-loading hidden" id="resultsLoading">
+            <div class="quantum-spinner">
+              <div class="qs-ring r1"></div>
+              <div class="qs-ring r2"></div>
+              <div class="qs-ring r3"></div>
+              <span class="qs-text">Qubits</span>
+            </div>
+            <p class="loading-status" id="loadingStatus">Initialising quantum circuit…</p>
+            <!-- Step progress bar -->
+            <div class="loading-steps" id="loadingSteps">
+              <div class="lstep" id="lstep0">📤 Upload</div>
+              <div class="lstep" id="lstep1">🔬 Preprocess</div>
+              <div class="lstep" id="lstep2">📐 PCA</div>
+              <div class="lstep" id="lstep3">🤖 SVM</div>
+              <div class="lstep" id="lstep4">⚛ QVC</div>
+              <div class="lstep" id="lstep5">✅ Done</div>
+            </div>
+          </div>
+
+          <!-- Output -->
+          <div class="results-output hidden" id="resultsOutput">
+
+            <!-- Primary Result Badge -->
+            <div class="primary-result">
+              <div class="result-class-badge" id="resultBadge">
+                <span class="badge-icon" id="resultIcon">🌲</span>
+                <span class="badge-label" id="resultClass">Forest</span>
+              </div>
+              <div class="result-insight" id="resultInsight">Green &amp; forested area detected.</div>
+            </div>
+
+            <!-- SVM vs QVC Comparison -->
+            <div class="model-comparison">
+              <div class="model-result" id="svmResult">
+                <div class="model-tag svm-tag">SVM</div>
+                <div class="model-class" id="svmClass">—</div>
+                <div class="confidence-bar-wrap">
+                  <div class="confidence-bar svm-bar" id="svmBar" style="width:0%"></div>
+                </div>
+                <div class="model-conf" id="svmConf">—</div>
+              </div>
+              <div class="model-vs">VS</div>
+              <div class="model-result" id="qvcResult">
+                <div class="model-tag qvc-tag">QVC</div>
+                <div class="model-class" id="qvcClass">—</div>
+                <div class="confidence-bar-wrap">
+                  <div class="confidence-bar qvc-bar" id="qvcBar" style="width:0%"></div>
+                </div>
+                <div class="model-conf" id="qvcConf">—</div>
+              </div>
+            </div>
+
+            <!-- Real-world Insight Box -->
+            <div class="insight-box" id="insightBox">
+              <div class="insight-title">🌍 Real-World Interpretation</div>
+              <div class="insight-body" id="insightBody">—</div>
+              <div class="insight-tags" id="insightTags"></div>
+            </div>
+
+            <!-- Agreement Indicator -->
+            <div class="agreement-row" id="agreementRow">
+              <span class="agreement-icon" id="agreementIcon">✓</span>
+              <span id="agreementText">Both models agree on this classification</span>
+            </div>
+
+            <!-- Mini confidence radar -->
+            <div class="confidence-summary" id="confidenceSummary">
+              <canvas id="confidenceChart" height="120"></canvas>
+            </div>
+
+          </div>
+        </div>
+
+      </div><!-- /predict-grid -->
+
+      <!-- ── Recent Predictions History Strip ── -->
+      <div class="history-section" id="historySection" style="display:none">
+        <div class="card-label" style="margin-top:2rem">RECENT PREDICTIONS</div>
+        <div class="history-strip" id="historyStrip"></div>
+      </div>
+
+    </section>
+
+    <!-- ══════════════════════ TAB: TRAIN ══════════════════════ -->
+    <section class="tab-panel" id="tab-train">
+
+      <div class="panel-header">
+        <h1 class="panel-title">Custom Model <span class="accent">Training</span></h1>
+        <p class="panel-desc">Select land-use classes from EuroSAT, configure the quantum circuit, and train your own hybrid SVM + QVC model.</p>
+      </div>
+
+      <div class="train-grid">
+
+        <!-- ── Class Selector ── -->
+        <div class="card class-card">
+          <div class="card-label">SELECT CLASSES</div>
+          <div class="mode-selector-row">
+            <button class="class-mode-btn active" id="binaryModeBtn">Binary (2 classes)</button>
+            <button class="class-mode-btn" id="multiModeBtn">Multi-class (3–4)</button>
+          </div>
+          <p class="class-hint" id="classHint">Select exactly <strong>2</strong> classes for binary classification.</p>
+
+          <div class="class-grid" id="classGrid">
+            <!-- injected by JS -->
+          </div>
+
+          <div class="selected-summary" id="selectedSummary">
+            <span id="selectedCount">0</span> selected
+          </div>
+        </div>
+
+        <!-- ── Circuit Config ── -->
+        <div class="card config-card">
+          <div class="card-label">CIRCUIT CONFIGURATION</div>
+          <div class="config-list">
+            <div class="config-row">
+              <label>Qubits (PCA dims)</label>
+              <div class="config-control">
+                <input type="range" id="nQubits" min="2" max="8" value="4" />
+                <span class="config-val" id="nQubitsVal">4</span>
+              </div>
+            </div>
+            <div class="config-row">
+              <label>Circuit Layers</label>
+              <div class="config-control">
+                <input type="range" id="nLayers" min="1" max="5" value="2" />
+                <span class="config-val" id="nLayersVal">2</span>
+              </div>
+            </div>
+            <div class="config-row">
+              <label>Training Epochs</label>
+              <div class="config-control">
+                <input type="range" id="nEpochs" min="5" max="50" value="20" step="5" />
+                <span class="config-val" id="nEpochsVal">20</span>
+              </div>
+            </div>
+            <div class="config-row">
+              <label>Images / Class</label>
+              <div class="config-control">
+                <input type="range" id="nImages" min="20" max="200" value="50" step="10" />
+                <span class="config-val" id="nImagesVal">50</span>
+              </div>
+            </div>
+            <div class="config-row">
+              <label>Learning Rate</label>
+              <div class="config-control">
+                <select id="learningRate" class="config-select">
+                  <option value="0.001">0.001 (slow)</option>
+                  <option value="0.01" selected>0.01 (default)</option>
+                  <option value="0.05">0.05 (fast)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Estimated time warning -->
+          <div class="train-warning">
+            <span class="warn-icon">⚠</span>
+            <span>Quantum training is computationally intensive. Expect <strong id="estTime">several minutes</strong>.</span>
+          </div>
+
+          <button class="train-btn" id="trainBtn">
+            <span>⚙️ Begin Training</span>
+          </button>
+        </div>
+
+        <!-- ── Training Progress ── -->
+        <div class="card progress-card" id="progressCard">
+          <div class="card-label">TRAINING PROGRESS</div>
+
+          <div class="progress-idle" id="progressIdle">
+            <p>Configure classes and parameters above, then click <strong>Begin Training</strong>.</p>
+          </div>
+
+          <div class="progress-active hidden" id="progressActive">
+            <div class="epoch-display">
+              <span class="epoch-label">Epoch</span>
+              <span class="epoch-num" id="epochNum">0</span>
+              <span class="epoch-sep">/</span>
+              <span class="epoch-total" id="epochTotal">20</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progressFill" style="width:0%"></div>
+              <div class="progress-glow"></div>
+            </div>
+            <div class="phase-label" id="phaseLabel">Initialising…</div>
+            <div class="loss-display">
+              <span>Current Loss: <strong id="currentLoss">—</strong></span>
+              <span>Best: <strong id="bestLoss">—</strong></span>
+            </div>
+            <canvas id="lossChart" height="120"></canvas>
+
+            <button class="stop-btn" id="stopBtn">⏹ Stop Training</button>
+          </div>
+
+          <div class="progress-done hidden" id="progressDone">
+            <div class="done-icon">✓</div>
+            <p class="done-msg">Training complete! Model saved.</p>
+            <div class="done-metrics" id="doneMetrics"></div>
+            <button class="nav-results-btn" id="navResultsBtn">📊 View Full Results →</button>
+          </div>
+        </div>
+
+      </div><!-- /train-grid -->
+    </section>
+
+    <!-- ══════════════════════ TAB: RESULTS ══════════════════════ -->
+    <section class="tab-panel" id="tab-results">
+
+      <div class="panel-header">
+        <h1 class="panel-title">Model <span class="accent">Results</span></h1>
+        <p class="panel-desc">Accuracy, F1-score, training time, loss curve and confusion matrix comparison between Classical SVM and Quantum QVC.</p>
+      </div>
+
+      <!-- No results placeholder -->
+      <div class="no-results-msg" id="noResultsMsg">
+        <div class="no-res-icon">📊</div>
+        <p>No training results yet. Run a custom training session to populate this tab.</p>
+      </div>
+
+      <div class="results-grid" id="resultsGrid" style="display:none">
+
+        <!-- Metrics Table -->
+        <div class="card metrics-card">
+          <div class="card-label">PERFORMANCE METRICS</div>
+          <div class="metrics-table" id="metricsTable">
+            <div class="metric-row header-row">
+              <span>Metric</span><span style="color:var(--svm)">SVM</span><span style="color:var(--qvc)">QVC</span>
+            </div>
+            <div class="metric-row" id="mAccuracy">
+              <span>Accuracy</span><span class="svm-val">—</span><span class="qvc-val">—</span>
+            </div>
+            <div class="metric-row" id="mF1">
+              <span>F1-Score</span><span class="svm-val">—</span><span class="qvc-val">—</span>
+            </div>
+            <div class="metric-row" id="mTime">
+              <span>Train Time</span><span class="svm-val">—</span><span class="qvc-val">—</span>
+            </div>
+            <div class="metric-row" id="mPCA">
+              <span>PCA Variance</span><span class="svm-val" colspan="2" id="pcaVariance">—</span>
+            </div>
+          </div>
+
+          <!-- Winner badge -->
+          <div class="winner-badge" id="winnerBadge" style="display:none">
+            <span id="winnerText">—</span>
+          </div>
+        </div>
+
+        <!-- Accuracy Bar Chart -->
+        <div class="card chart-card">
+          <div class="card-label">ACCURACY COMPARISON</div>
+          <canvas id="accuracyChart" height="200"></canvas>
+        </div>
+
+        <!-- Loss Curve -->
+        <div class="card chart-card">
+          <div class="card-label">TRAINING LOSS CURVE</div>
+          <canvas id="lossChartResults" height="200"></canvas>
+        </div>
+
+        <!-- Confusion Matrix -->
+        <div class="card confusion-card">
+          <div class="card-label">CONFUSION MATRIX</div>
+          <div class="cm-tabs">
+            <button class="cm-tab active" data-cm="svm">SVM</button>
+            <button class="cm-tab" data-cm="qvc">QVC</button>
+          </div>
+          <div class="cm-container" id="cmContainer">
+            <p class="cm-empty">Run training to populate.</p>
+          </div>
+        </div>
+
+      </div><!-- /results-grid -->
+    </section>
+
+    <!-- ══════════════════════ TAB: ABOUT ══════════════════════ -->
+    <section class="tab-panel" id="tab-about">
+      <div class="panel-header">
+        <h1 class="panel-title">About <span class="accent">QuantumLand</span></h1>
+      </div>
+      <div class="about-grid">
+
+        <div class="card about-card">
+          <div class="about-title">🛰 Smart Land Monitoring &amp; Analysis System</div>
+          <p>QuantumLand is a hybrid quantum-classical machine learning platform for satellite image classification. It combines variational quantum circuits (PennyLane) with classical SVMs to classify EuroSAT satellite imagery into 10 land-use categories — providing real-world insights for urban planning, environmental monitoring, and agricultural analysis.</p>
+        </div>
+
+        <div class="card about-card">
+          <div class="about-title">⚛ Quantum Pipeline</div>
+          <div class="pipeline-visual">
+            <div class="pipe-step">Image Upload</div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-step">32×32 Grayscale</div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-step">PCA Reduction</div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-step accent-step">Quantum VQC</div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-step">Prediction</div>
+          </div>
+          <p style="margin-top:1rem;color:var(--text2);font-size:.85rem">
+            The variational quantum circuit uses <strong>AngleEmbedding</strong> to encode PCA features into qubits, followed by parameterised <strong>RY/RZ rotations</strong> and <strong>CNOT entanglement</strong> layers. The PauliZ expectation value is used as the classification output.
+          </p>
+        </div>
+
+        <div class="card about-card">
+          <div class="about-title">📦 Tech Stack</div>
+          <div class="tech-list">
+            <span class="tech-tag">PennyLane</span>
+            <span class="tech-tag">PyTorch</span>
+            <span class="tech-tag">Scikit-learn</span>
+            <span class="tech-tag">Flask</span>
+            <span class="tech-tag">EuroSAT</span>
+            <span class="tech-tag">Chart.js</span>
+            <span class="tech-tag">NumPy</span>
+            <span class="tech-tag">Flask-CORS</span>
+          </div>
+          <div class="about-title" style="margin-top:1.5rem">🎯 Use Cases</div>
+          <div class="tech-list">
+            <span class="tech-tag accent3-tag">🏙️ Urban Planning</span>
+            <span class="tech-tag accent3-tag">🌲 Environmental Monitoring</span>
+            <span class="tech-tag accent3-tag">🌾 Agricultural Analysis</span>
+            <span class="tech-tag accent3-tag">🌊 Water Body Detection</span>
+          </div>
+        </div>
+
+        <div class="card about-card">
+          <div class="about-title">🌍 EuroSAT Land-Use Classes</div>
+          <div class="class-legend" id="classLegend"></div>
+        </div>
+
+      </div>
+    </section>
+
+  </main><!-- /main -->
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/frontend/app.js"></script>
+</body>
+</html>
