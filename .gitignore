@@ -101,4 +101,5 @@ saved_models/*.pkl
 saved_models/*.pth
 __pycache__/
 *.png
+miniconda.exe
 
