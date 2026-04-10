@@ -50,3 +50,13 @@ Models saved to `saved_models/`
 ## Stage 1
 Project pushed to GitHub with initial structure.
 
+### Changes Made
+- Cleaned repo: removed 94MB miniconda.exe from history (git filter-branch).
+- Updated .gitignore: added miniconda.exe, TODO*.md.
+- Backend: train.py, model.py, utils.py, inference.py (Quantum VQC + classical).
+- Frontend: app.js, index.html, style.css (image upload + viz).
+- App: Flask API (/train, /predict).
+- Notebooks: Quantum model dev.
+- Models saved with metadata.
+- Tag: stage1.
+
