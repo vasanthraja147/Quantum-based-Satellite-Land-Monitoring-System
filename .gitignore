@@ -103,3 +103,6 @@ __pycache__/
 *.png
 miniconda.exe
 
+# Temp TODO files
+TODO*.md
+
