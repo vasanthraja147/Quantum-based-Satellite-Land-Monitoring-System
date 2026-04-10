@@ -280,6 +280,69 @@ body {
 .mode-name { font-size: .85rem; font-weight: 600; color: var(--text); }
 .mode-desc { font-family: var(--mono); font-size: .6rem; color: var(--text3); }
 
+/* Custom Model Selector */
+.custom-model-selector {
+  margin-top: 1rem;
+  padding: .9rem 1rem;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  animation: fadeIn .25s ease;
+}
+.custom-model-label {
+  font-family: var(--mono);
+  font-size: .6rem;
+  color: var(--text3);
+  letter-spacing: .12em;
+  margin-bottom: .65rem;
+}
+.custom-model-loading {
+  display: flex; align-items: center; gap: .5rem;
+  font-family: var(--mono); font-size: .75rem; color: var(--text2);
+}
+.spinner-inline {
+  display: inline-block;
+  width: 12px; height: 12px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+.custom-model-empty {
+  font-family: var(--mono); font-size: .75rem; color: var(--warn);
+  line-height: 1.5;
+}
+.custom-model-empty .empty-icon { margin-right: .35rem; }
+.custom-model-select {
+  width: 100%;
+  background: var(--bg2);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: .78rem;
+  padding: .5rem .75rem;
+  margin-bottom: .75rem;
+  cursor: pointer;
+  outline: none;
+  transition: var(--transition);
+}
+.custom-model-select:focus { box-shadow: var(--glow); }
+.custom-model-select option { background: var(--bg2); color: var(--text); }
+.custom-model-info {
+  display: flex; flex-direction: column; gap: .3rem;
+}
+.model-info-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-family: var(--mono); font-size: .7rem;
+  border-bottom: 1px solid rgba(255,255,255,.04);
+  padding-bottom: .25rem;
+}
+.info-key { color: var(--text3); flex-shrink: 0; margin-right: .5rem; }
+.info-val { color: var(--accent2); text-align: right; word-break: break-all; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
 /* Predict Button */
 .predict-btn {
   width: 100%; padding: 1rem;

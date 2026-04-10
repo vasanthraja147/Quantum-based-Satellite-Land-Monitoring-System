@@ -10,6 +10,7 @@
 #   GET  /train_status  → polled by app.js pollTrainingProgress() every 1 s
 #   POST /train         → start custom training (background thread)
 #   POST /train/stop    → reset training state
+#   GET  /user_models   → list all user-trained model sessions (for Custom dropdown)
 # ==============================================================================
 
 import os
@@ -45,12 +46,13 @@ app = Flask(__name__, static_folder=".", static_url_path="")
 CORS(app)
 
 # ── Directory paths ───────────────────────────────────────────────────────────
-BASE_DIR    = os.path.dirname(os.path.abspath(__file__))
-SAVE_DIR    = os.path.join(BASE_DIR, "saved_models")
-DATASET_DIR = os.path.join(BASE_DIR, "EuroSAT")
-UPLOAD_DIR  = os.path.join(BASE_DIR, "_uploads")
+BASE_DIR         = os.path.dirname(os.path.abspath(__file__))
+SAVE_DIR         = os.path.join(BASE_DIR, "saved_models")
+USER_MODELS_DIR  = os.path.join(SAVE_DIR, "user_trained")   # named subfolders per run
+DATASET_DIR      = os.path.join(BASE_DIR, "EuroSAT")
+UPLOAD_DIR       = os.path.join(BASE_DIR, "_uploads")
 
-for _d in (SAVE_DIR, UPLOAD_DIR):
+for _d in (SAVE_DIR, USER_MODELS_DIR, UPLOAD_DIR):
     os.makedirs(_d, exist_ok=True)
 
 # ── EuroSAT class registry (mirrors EUROSAT_CLASSES in app.js) ────────────────
@@ -81,16 +83,25 @@ _cached_models = None
 _models_lock   = threading.Lock()
 
 
-def get_models():
-    """Return loaded model dict (SVM + PCA + QVC).  Thread-safe singleton."""
+def get_models(save_dir=None):
+    """
+    Return loaded model dict (SVM + PCA + QVC).
+    - save_dir=None   -> use pre-trained SAVE_DIR (cached singleton)
+    - save_dir=<path> -> load directly from that path (no cache, used for custom models)
+    """
     global _cached_models
+    if save_dir is not None:
+        # Custom user model — load fresh every time (no global cache)
+        log.info("Loading custom model from  %s ...", save_dir)
+        return load_models(save_dir)
+    # Pre-trained path — cached singleton
     if _cached_models is not None:
         return _cached_models
     with _models_lock:
         if _cached_models is None:
-            log.info("Loading models from  %s …", SAVE_DIR)
-            _cached_models = load_models()
-            log.info("✅ Models cached.")
+            log.info("Loading pre-trained models from  %s ...", SAVE_DIR)
+            _cached_models = load_models(SAVE_DIR)
+            log.info("Models cached.")
     return _cached_models
 
 
@@ -174,14 +185,31 @@ def predict():
     if ext not in {".jpg", ".jpeg", ".png", ".tif", ".tiff"}:
         return jsonify({"error": f"Unsupported format '{ext}'. Use JPG / PNG / TIF."}), 400
 
+    # ── Resolve which model directory to use ─────────────────────────────────
+    # mode     = "pretrained" | "custom"
+    # model_id = folder name inside user_trained/, e.g. "Forest_Highway_binary"
+    mode_field = request.form.get("mode", "pretrained")
+    model_id   = request.form.get("model_id", "").strip()
+
+    if mode_field == "custom" and model_id:
+        model_dir = os.path.join(USER_MODELS_DIR, model_id)
+        if not os.path.isdir(model_dir):
+            return jsonify({
+                "error": f"Custom model '{model_id}' not found. "
+                         "Train it first or choose a different model.",
+            }), 404
+        log.info("Using custom model: %s", model_id)
+    else:
+        model_dir = None   # None → get_models() uses the pre-trained SAVE_DIR singleton
+
     # ── Save to temp path (inference.py reads from disk) ─────────────────────
     tmp_path = os.path.join(UPLOAD_DIR, f"tmp_{int(time.time()*1000)}{ext}")
     try:
         file.save(tmp_path)
 
-        # ── Load models (cached after first call) ─────────────────────────────
+        # ── Load models ───────────────────────────────────────────────────────
         try:
-            models = get_models()
+            models = get_models(save_dir=model_dir)
         except FileNotFoundError as exc:
             return jsonify({
                 "error":  "No trained model found. Train a custom model first, or ensure "
@@ -193,7 +221,7 @@ def predict():
         result = inference_predict(tmp_path, models)
 
         log.info(
-            "Predict → SVM: %s (%.1f%%)  QVC: %s (%.1f%%)",
+            "Predict -> SVM: %s (%.1f%%)  QVC: %s (%.1f%%)",
             result["svm_label"], result["svm_confidence"],
             result["qvc_label"],  result["qvc_confidence"],
         )
@@ -205,6 +233,7 @@ def predict():
             "qvc_label":      result["qvc_label"],
             "qvc_confidence": result["qvc_confidence"],
             "class_names":    result["class_names"],
+            "model_id":       model_id or "pretrained",
         })
 
     except Exception as exc:
@@ -405,34 +434,43 @@ def train():
             qvc_cm   = confusion_matrix(y_test, qvc_preds).tolist()
             log.info("QVC ✓  acc=%.1f%%  f1=%.3f  time=%.1fs", qvc_acc*100, qvc_f1, qvc_time)
 
-            # ── 5. Save weights ───────────────────────────────────────────────
-            _ts(phase="Saving model weights…")
+            # ── 5. Save weights into a named user-model subfolder ────────────
+            _ts(phase="Saving model weights...")
+
+            # Folder name encodes exactly what was trained, e.g. "Forest_Highway_binary"
+            run_name = "_".join(sorted(classes)) + "_" + mode
+            run_dir  = os.path.join(USER_MODELS_DIR, run_name)
+            os.makedirs(run_dir, exist_ok=True)
+
             import joblib
-            joblib.dump(svm,       os.path.join(SAVE_DIR, "svm_model.pkl"))
-            joblib.dump(pca_model, os.path.join(SAVE_DIR, "pca_model.pkl"))
+            joblib.dump(svm,       os.path.join(run_dir, "svm_model.pkl"))
+            joblib.dump(pca_model, os.path.join(run_dir, "pca_model.pkl"))
 
             if binary_mode:
                 import torch
                 torch.save(saved_qvc.state_dict(),
-                           os.path.join(SAVE_DIR, "qvc_model.pth"))
+                           os.path.join(run_dir, "qvc_model.pth"))
             else:
                 import torch
                 for i, m in enumerate(saved_qvc):
                     torch.save(m.state_dict(),
-                               os.path.join(SAVE_DIR, f"qvc_model_class_{i}.pth"))
+                               os.path.join(run_dir, f"qvc_model_class_{i}.pth"))
 
-            # Save metadata so inference.py knows class names / mode automatically
-            import json
+            # Save metadata (class names, mode, timestamps) for the model browser
+            import json, datetime
             meta = {
                 "class_names": list(class_names),
                 "binary_mode": binary_mode,
                 "n_qubits":    n_qubits,
                 "n_layers":    n_layers,
+                "run_name":    run_name,
+                "trained_at":  datetime.datetime.now().isoformat(timespec="seconds"),
             }
-            with open(os.path.join(SAVE_DIR, "model_meta.json"), "w") as f:
-                json.dump(meta, f, indent=2)
+            with open(os.path.join(run_dir, "model_meta.json"), "w") as mf:
+                json.dump(meta, mf, indent=2)
 
-            # Invalidate cache so next /predict uses new weights
+            log.info("User model saved -> %s", run_dir)
+            # Pre-trained singleton cache unaffected; no invalidation needed
             invalidate_model_cache()
 
             # ── 6. Finalise ───────────────────────────────────────────────────
@@ -457,6 +495,7 @@ def train():
                 "n_layers":     n_layers,
                 "epochs":       epochs,
                 "pca_variance": round(pca_var, 2),
+                "run_name":     run_name,   # folder name, sent to JS for display
             }
 
             _ts(status="complete", epoch=epochs, phase="Training complete! ✅", results=results)
@@ -488,6 +527,39 @@ def train():
 def train_stop():
     _ts(status="idle", phase="", message="Stopped by user.")
     return jsonify({"success": True, "message": "Training state reset."})
+
+
+# ── GET /user_models ─────────────────────────────────────────────────────────
+# Returns a list of all user-trained model sessions.
+# Each entry: { id, class_names, mode, n_qubits, n_layers, trained_at }
+# app.js calls this when the user clicks the Custom mode button.
+
+@app.route("/user_models")
+def user_models():
+    import json
+    models_list = []
+    if os.path.isdir(USER_MODELS_DIR):
+        for entry in sorted(os.scandir(USER_MODELS_DIR), key=lambda e: e.name):
+            if not entry.is_dir():
+                continue
+            meta_path = os.path.join(entry.path, "model_meta.json")
+            if not os.path.exists(meta_path):
+                continue
+            try:
+                with open(meta_path) as mf:
+                    meta = json.load(mf)
+                models_list.append({
+                    "id":          entry.name,
+                    "class_names": meta.get("class_names", []),
+                    "binary_mode": meta.get("binary_mode", True),
+                    "n_qubits":    meta.get("n_qubits", 4),
+                    "n_layers":    meta.get("n_layers", 2),
+                    "run_name":    meta.get("run_name", entry.name),
+                    "trained_at":  meta.get("trained_at", ""),
+                })
+            except Exception:
+                pass   # skip malformed entries silently
+    return jsonify({"models": models_list})
 
 
 # ── Error handlers ────────────────────────────────────────────────────────────

@@ -107,6 +107,24 @@
                 <span class="mode-desc">Your trained model</span>
               </button>
             </div>
+
+            <!-- Custom model selector — shown only when Custom mode is active -->
+            <div class="custom-model-selector hidden" id="customModelSelector">
+              <div class="custom-model-label">SELECT TRAINED MODEL</div>
+              <div class="custom-model-loading hidden" id="customModelLoading">
+                <span class="spinner-inline"></span> Loading saved models…
+              </div>
+              <div class="custom-model-empty hidden" id="customModelEmpty">
+                <span class="empty-icon">⚠</span>
+                No custom models found. Train one first in the <strong>⚙️ Train</strong> tab.
+              </div>
+              <select id="customModelSelect" class="custom-model-select hidden">
+                <!-- options injected by JS -->
+              </select>
+              <div class="custom-model-info hidden" id="customModelInfo">
+                <!-- classes / date info shown below the select -->
+              </div>
+            </div>
           </div>
 
           <button class="predict-btn" id="predictBtn" disabled>

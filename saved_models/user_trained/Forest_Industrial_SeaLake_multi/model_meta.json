@@ -1,0 +1,12 @@
+{
+  "class_names": [
+    "Forest",
+    "Industrial",
+    "SeaLake"
+  ],
+  "binary_mode": false,
+  "n_qubits": 4,
+  "n_layers": 2,
+  "run_name": "Forest_Industrial_SeaLake_multi",
+  "trained_at": "2026-04-10T14:27:29"
+}

@@ -38,6 +38,7 @@ const INSIGHTS = {
 const state = {
   uploadedFile:              null,
   predictionMode:            'pretrained',   // 'pretrained' | 'custom'
+  selectedModelId:           null,           // id of chosen user-trained model
   classMode:                 'binary',       // 'binary' | 'multi'
   selectedClasses:           [],
   isTraining:                false,
@@ -195,8 +196,100 @@ function initModeToggle() {
       $$('.mode-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       state.predictionMode = btn.dataset.mode;
+
+      if (btn.dataset.mode === 'custom') {
+        showCustomModelSelector();
+      } else {
+        hideCustomModelSelector();
+      }
     });
   });
+}
+
+// ── Custom model selector helpers ─────────────────────────────────────────────
+
+function showCustomModelSelector() {
+  const selector = $('customModelSelector');
+  if (!selector) return;
+  selector.classList.remove('hidden');
+  loadUserModels();
+}
+
+function hideCustomModelSelector() {
+  const selector = $('customModelSelector');
+  if (selector) selector.classList.add('hidden');
+  state.selectedModelId = null;
+}
+
+async function loadUserModels() {
+  const loading = $('customModelLoading');
+  const empty   = $('customModelEmpty');
+  const select  = $('customModelSelect');
+  const info    = $('customModelInfo');
+
+  // Reset to loading state
+  loading.classList.remove('hidden');
+  empty.classList.add('hidden');
+  select.classList.add('hidden');
+  info.classList.add('hidden');
+
+  try {
+    const res  = await fetch('/user_models');
+    const data = await res.json();
+    const models = data.models || [];
+
+    loading.classList.add('hidden');
+
+    if (models.length === 0) {
+      empty.classList.remove('hidden');
+      state.selectedModelId = null;
+      return;
+    }
+
+    // Build <option> elements
+    select.innerHTML = models.map(m => {
+      const classStr = m.class_names.join(' · ');
+      const modeStr  = m.binary_mode ? 'Binary' : 'Multi';
+      const dateStr  = m.trained_at ? m.trained_at.replace('T', ' ') : '';
+      return `<option value="${m.id}" data-classes="${classStr}" data-mode="${modeStr}" data-date="${dateStr}">
+        ${classStr}  [${modeStr}]
+      </option>`;
+    }).join('');
+
+    select.classList.remove('hidden');
+
+    // Auto-select first model
+    updateCustomModelInfo(select, models);
+    state.selectedModelId = select.value;
+
+    // Update info panel + state on change
+    select.addEventListener('change', () => {
+      updateCustomModelInfo(select, models);
+      state.selectedModelId = select.value;
+    });
+
+  } catch (err) {
+    loading.classList.add('hidden');
+    empty.classList.remove('hidden');
+    empty.innerHTML = '<span class="empty-icon">❌</span> Could not load models. Is the server running?';
+    state.selectedModelId = null;
+  }
+}
+
+function updateCustomModelInfo(select, models) {
+  const info     = $('customModelInfo');
+  const selected = models.find(m => m.id === select.value);
+  if (!selected || !info) return;
+
+  const modeStr = selected.binary_mode ? 'Binary' : 'Multi-class (OvR)';
+  const dateStr = selected.trained_at  ? selected.trained_at.replace('T', ' ') : 'Unknown';
+  info.innerHTML = `
+    <div class="model-info-row"><span class="info-key">Classes</span><span class="info-val">${selected.class_names.join(', ')}</span></div>
+    <div class="model-info-row"><span class="info-key">Mode</span><span class="info-val">${modeStr}</span></div>
+    <div class="model-info-row"><span class="info-key">Qubits</span><span class="info-val">${selected.n_qubits}</span></div>
+    <div class="model-info-row"><span class="info-key">Trained</span><span class="info-val">${dateStr}</span></div>
+  `;
+  info.classList.remove('hidden');
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -208,6 +301,14 @@ function initPredictBtn() {
 
 async function runPrediction() {
   if (!state.uploadedFile) return;
+
+  // Guard: custom mode requires a model to be selected
+  if (state.predictionMode === 'custom') {
+    if (!state.selectedModelId) {
+      showToast('warn', '⚠ Select a custom model first, or train one in the Train tab.');
+      return;
+    }
+  }
 
   showLoading('Uploading image…');
   setStatus('busy', 'Analysing…');
@@ -236,6 +337,9 @@ async function runPrediction() {
   const formData = new FormData();
   formData.append('image', state.uploadedFile);
   formData.append('mode',  state.predictionMode);
+  if (state.predictionMode === 'custom' && state.selectedModelId) {
+    formData.append('model_id', state.selectedModelId);
+  }
 
   try {
     const response = await fetch('/predict', { method: 'POST', body: formData });
@@ -633,11 +737,15 @@ async function pollTrainingProgress(totalEpochs) {
 
         if (data.results) {
           const r = data.results;
+          const savedPath = r.run_name
+            ? `saved_models/user_trained/${r.run_name}/`
+            : 'saved_models/user_trained/';
           $('doneMetrics').innerHTML = `
             <div class="done-metric"><span style="color:var(--svm)">SVM</span> Accuracy: <strong>${(r.svm_acc * 100).toFixed(1)}%</strong>  F1: ${r.svm_f1?.toFixed(3) ?? '—'}</div>
             <div class="done-metric"><span style="color:var(--qvc)">QVC</span> Accuracy: <strong>${(r.qvc_acc * 100).toFixed(1)}%</strong>  F1: ${r.qvc_f1?.toFixed(3) ?? '—'}</div>
             <div class="done-metric">Classes: <strong>${r.class_names?.join(', ') ?? '—'}</strong></div>
-            <div class="done-metric">Weights saved to <code>saved_models/</code></div>
+            <div class="done-metric">Model saved to <code>${savedPath}</code></div>
+            <div class="done-metric" style="color:var(--accent2)">✓ Available in Predict → Custom model selector</div>
           `;
         }
 

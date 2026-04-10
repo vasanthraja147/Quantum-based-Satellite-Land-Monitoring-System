@@ -1,0 +1,11 @@
+{
+  "class_names": [
+    "Residential",
+    "SeaLake"
+  ],
+  "binary_mode": true,
+  "n_qubits": 4,
+  "n_layers": 2,
+  "run_name": "Residential_SeaLake_binary",
+  "trained_at": "2026-04-10T14:25:50"
+}

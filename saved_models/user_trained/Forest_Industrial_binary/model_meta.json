@@ -1,0 +1,11 @@
+{
+  "class_names": [
+    "Forest",
+    "Industrial"
+  ],
+  "binary_mode": true,
+  "n_qubits": 4,
+  "n_layers": 2,
+  "run_name": "Forest_Industrial_binary",
+  "trained_at": "2026-04-10T14:26:29"
+}
